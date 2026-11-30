@@ -27,6 +27,7 @@ const DICT = {
     "share.error": "Impossible de copier le lien",
     // Vidéo
     "video.watch": "Voir la vidéo",
+    "video.close": "Fermer la vidéo",
     "video.player": "Lecteur vidéo",
     "video.background": "Vidéo d'arrière-plan",
     "video.play": "Lire",
@@ -62,6 +63,7 @@ const DICT = {
     "share.copied": "Link copied",
     "share.error": "Unable to copy the link",
     "video.watch": "Watch the video",
+    "video.close": "Close the video",
     "video.player": "Video player",
     "video.background": "Background video",
     "video.play": "Play",

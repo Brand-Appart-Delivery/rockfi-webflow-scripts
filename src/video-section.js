@@ -77,6 +77,11 @@
 //                                   au lieu de lancer la vidéo dans le bloc (ex. presse)
 //   data-video-host                 (sur un élément enfant) accueille le lecteur à la
 //                                   place de la carte entière ; prioritaire sur le reste
+//   data-video-close                (sur une carte) bouton rond « Fermer » en haut à droite
+//                                   pendant la lecture : revient à l'état normal de la
+//                                   carte (vignette / aperçu). Même verre que le bouton play.
+//                                   Sans magnétisme par défaut ; une valeur (ex. "0.35") l'active
+//                                   avec cette force. Échap ferme aussi.
 //   data-video-captions="URL.vtt"   sous-titres
 //   data-video-title="Titre"        titre accessible
 //   data-video-duration="2:30"      durée de secours (YouTube / Vimeo privé)
@@ -126,6 +131,9 @@ const YOUTUBE_OPTIONS = {
 };
 
 const DEFAULT_MAGNET = 0.35;
+// Croix du bouton Fermer (le rond en verre est fait en CSS, comme .video_controller-play.is-glass)
+const CLOSE_ICON =
+  '<svg class="video_close-icon" width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true" focusable="false"><path d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
 const DEFAULT_FOLLOW = 0.25; // lissage du bouton qui suit la souris (plus petit = plus doux, 1 = instantané)
 const DEFAULT_AUTOPLAY_DELAY = 0; // secondes (0 = dès que la carte est visible)
 const FADE_MS = 350; // doit correspondre à la transition CSS des holders
@@ -768,6 +776,7 @@ function setupPlayback({
   autoplayStart,
   prewarm = "hover",
   bg = false,
+  close = null, // null = pas de bouton Fermer ; sinon force de son magnétisme (0 = sans)
   anchors = [],
 }) {
   ensureStyles();
@@ -1192,6 +1201,36 @@ function setupPlayback({
     });
   });
 
+  // ---- Bouton Fermer (data-video-close) ----
+  // Créé par le script dans le root, au-dessus du lecteur ; visible seulement
+  // pendant la lecture (.is-playing, voir video.scss). Retour à la vignette / l'aperçu.
+  if (close !== null) {
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "video_close";
+    closeBtn.setAttribute("aria-label", t("video.close"));
+    closeBtn.innerHTML = CLOSE_ICON;
+    root.appendChild(closeBtn);
+
+    const closeVideo = (ev) => {
+      if (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+      if (!holder) return;
+      stop();
+      // Le focus revient sur le bouton play (sinon il se perd avec le lecteur retiré)
+      if (trigger && closeBtn.contains(document.activeElement)) trigger.focus({ preventScroll: true });
+    };
+
+    closeBtn.addEventListener("click", closeVideo);
+    root.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" && holder) closeVideo(ev);
+    });
+    // Magnétisme facultatif (data-video-close="0.35") : réagit dans toute la carte
+    if (close > 0) initMagnet(root, closeBtn, closeBtn, close);
+  }
+
   // Liens vers cette vidéo (#id) : lancent la lecture dans le clic.
   // Jamais pour un fond vidéo décoratif.
   if (!bg) registerVideoAnchors(anchors, {
@@ -1474,6 +1513,15 @@ function readAutoplayStart(el) {
   return isFinite(v) && v > 0 ? v : 0;
 }
 
+// Bouton Fermer : actif si data-video-close est présent (et != "false").
+// Renvoie la force du magnétisme (valeur de l'attribut, 0 par défaut = sans), ou null.
+function readClose(el) {
+  const v = el.dataset.videoClose;
+  if (v === undefined || v === "false") return null;
+  const n = parseFloat(v);
+  return isFinite(n) && n > 0 ? n : 0;
+}
+
 // Fond vidéo : actif si data-video-bg est présent (et != "false")
 function readBg(el) {
   return el.dataset.videoBg !== undefined && el.dataset.videoBg !== "false";
@@ -1572,6 +1620,7 @@ function initCard(card) {
     autoplayDelay: readAutoplayDelay(card),
     autoplayStart: readAutoplayStart(card),
     prewarm: readPrewarm(card),
+    close: readClose(card),
     anchors: [card],
   });
 }

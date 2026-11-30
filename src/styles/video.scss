@@ -186,14 +186,97 @@ $hero-ratio-h: 40;
   }
 }
 
+// Pas de transition : la transition de base (.video_controller) retarde la
+// visibilité de 0.3s, le bouton revenait en décalé après la fermeture du lecteur.
 .video_controller.is-card {
   @include shown;
   cursor: pointer;
   z-index: 3;
+  transition: none;
 }
 
 .stack-item.is-playing .video_controller.is-card {
   @include hidden;
+}
+
+// ---- Bouton Fermer des cartes (data-video-close) ----
+// Créé par src/video-section.js dans la carte. Même verre que le bouton play
+// (.video_controller-play.is-glass) : rond 3rem, blanc 20 %, flou 3rem, léger
+// grossissement au survol. --mx / --my : magnétisme facultatif (data-video-close="0.35").
+// Au-dessus du lecteur (.video_player-holder, z-index 10 dans les cartes stack).
+.video_close {
+  @include hidden;
+  position: absolute;
+  top: 1.5rem;
+  right: 1.5rem;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(3rem);
+  backdrop-filter: blur(3rem);
+  color: #fff;
+  cursor: pointer;
+  transform: scale(0.8);
+  translate: var(--mx, 0px) var(--my, 0px);
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background-color 0.3s ease,
+    visibility 0s linear 0.3s;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  @media (max-width: 767px) {
+    top: 1rem;
+    right: 1rem;
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+// Visible pendant la lecture, seulement quand la souris est sur la carte (ou au
+// clavier, focus visible dans la carte : un clic dans le lecteur ne le garde pas
+// affiché). Sur tactile (pas de survol) : toujours visible.
+@mixin close-shown {
+  @include shown;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease,
+    background-color 0.3s ease,
+    visibility 0s;
+}
+
+@media (hover: hover) {
+  .is-playing:is(:hover, :has(:focus-visible)) > .video_close {
+    @include close-shown;
+
+    &:hover {
+      transform: scale(1.05);
+      background-color: rgba(255, 255, 255, 0.3);
+    }
+  }
+}
+
+@media (hover: none) {
+  .is-playing > .video_close {
+    @include close-shown;
+  }
+}
+
+.video_close-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 // ---- Hero événement : le lecteur remplace tout le hero ----

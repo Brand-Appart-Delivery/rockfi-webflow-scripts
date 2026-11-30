@@ -1,0 +1,11 @@
+// src/styles/mention-reglementaire.scss
+// Mention réglementaire sous le formulaire des fiches conseiller
+// (template Conseillers, .mention-reglementaire dans .contact_form_half).
+// La phrase est faite de morceaux en ligne, dont 4 liés au CMS (nom, société,
+// n° ORIAS, association). Tant qu'un de ces champs est vide, Webflow ajoute
+// .w-dyn-bind-empty sur le morceau : on masque alors toute la mention pour
+// ne jamais afficher une phrase à trous.
+
+.mention-reglementaire:has(.w-dyn-bind-empty) {
+  display: none;
+}
