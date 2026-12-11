@@ -189,3 +189,13 @@ form[fs-list-element="filters"] > div:has(input[name="cf-turnstile-response"]) {
 .grid-list4_list > .grid-list4_item {
   max-height: 18rem;
 }
+
+// ---- Lien « Retour à l'accueil » (pages juridiques, RockFi en chiffres) ----
+// La couleur au survol est dans Webflow (.return-juridique:hover) ;
+// ici la flèche glisse légèrement vers la gauche.
+.return-juridique .icon-1x1-small {
+  transition: transform 0.2s ease;
+}
+.return-juridique:hover .icon-1x1-small {
+  transform: translateX(-3px);
+}

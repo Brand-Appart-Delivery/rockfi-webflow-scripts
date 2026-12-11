@@ -217,7 +217,7 @@
     // (data-fillout-inherit-parameters) sans que GA4 ni Google Ads ne relisent d'anciens UTM ou gclid.
     if (window.__rfProvenance) return; // déjà exécuté (head Webflow puis GTM)
     window.__rfProvenance = true;
-    var FORM_PAGES = /^\/(en\/)?(contact-conseiller|devenir-partner|contact-team)\/?$/;
+    var FORM_PAGES = /^\/(en\/)?(contact-conseiller|rencontrer-un-conseiller|rdv\/[a-z0-9-]+|devenir-partner|contact-team)\/?$/;
     var isForm = location.hostname === 'lp.rockfi.fr' || FORM_PAGES.test(location.pathname);
     var KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'gclid', 'fbclid'];
     var NAME = 'rf_provenance',
@@ -324,29 +324,18 @@
   })(window, document, 'script', 'dataLayer', 'GTM-T8BG6JMV');
 </script>
 
-<!-- CSS global
-     Production : main.css depuis jsDelivr.
-     Staging (.webflow.io, localhost) : main.css depuis le serveur de dev (tunnel ou localhost:3000).
-     Seulement si c'est le dev de CE projet (nom du package.json) : sinon code de production. -->
+<!-- CSS + JS global (le footer code lit window.__rockfi pour main.js)
+     Production : main.css / main.js depuis jsDelivr.
+     Staging (.webflow.io, localhost) : depuis le serveur de dev (localhost:3000 ou tunnel),
+     seulement si c'est le dev de CE projet (nom du package.json) : sinon code de production. -->
 <script>
   (function () {
     const PROJECT = 'rockfi'; // « name » du package.json
-    const DEV_ORIGINS = ['https://dev.michelaxel.fr', 'http://localhost:3000'];
-    const PROD_URL = 'https://cdn.jsdelivr.net/gh/Brand-Appart-Delivery/rockfi-webflow-scripts@main/main.css?v=v0.0.31';
+    const DEV_ORIGINS = ['http://localhost:3000', 'https://dev.michelaxel.fr'];
+    const PROD = { base: 'https://cdn.jsdelivr.net/gh/Brand-Appart-Delivery/rockfi-webflow-scripts@main', query: '?v=v0.0.31' };
 
-    function loadCSS(url) {
-      const link = document.createElement('link');
-      link.rel = 'stylesheet';
-      link.href = url;
-      document.head.appendChild(link);
-    }
-
-    function initLiveReload(origin) {
-      try {
-        const es = new EventSource(origin + '/esbuild');
-        es.addEventListener('change', () => location.reload());
-      } catch (e) {}
-    }
+    const host = window.location.hostname;
+    const isDevOrStaging = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.webflow.io');
 
     async function findDevOrigin() {
       for (const origin of DEV_ORIGINS) {
@@ -362,20 +351,22 @@
       return null;
     }
 
-    async function load() {
-      const host = window.location.hostname;
-      const isDevOrStaging = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.webflow.io');
-      if (!isDevOrStaging) return loadCSS(PROD_URL);
+    window.__rockfi = isDevOrStaging
+      ? findDevOrigin().then(function (origin) { return origin ? { base: origin, query: '', dev: true } : PROD; })
+      : Promise.resolve(PROD);
 
-      const origin = await findDevOrigin();
-      if (origin) {
-        loadCSS(origin + '/main.css');
-        initLiveReload(origin);
-        return;
+    window.__rockfi.then(function (o) {
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = o.base + '/main.css' + o.query;
+      document.head.appendChild(link);
+      console.log('[RockFi] CSS :', link.href);
+      if (o.dev) {
+        try {
+          new EventSource(o.base + '/esbuild').addEventListener('change', function () { location.reload(); });
+        } catch (e) {}
       }
-      loadCSS(PROD_URL);
-    }
-    load();
+    });
   })();
 </script>
 

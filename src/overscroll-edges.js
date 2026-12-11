@@ -151,10 +151,14 @@ export function initOverscrollEdges() {
     const maxScroll = Math.max(0, root.scrollHeight - window.innerHeight);
     const y = window.scrollY;
 
-    // Fond de <html> : couleur du footer dans la moitié basse,
-    // couleur du hero principal dans la moitié haute, sinon défaut
-    const color =
-      footerColor && y >= maxScroll / 2 ? footerColor : y < maxScroll / 2 && topColor ? topColor : "";
+    // Fond de <html> : couleur du footer seulement quand le footer est à
+    // l'écran, couleur du hero principal seulement sur le premier écran,
+    // sinon défaut. Safari / Chrome Mac choisissent la couleur de la barre de
+    // défilement d'après ce fond : le basculer dès la moitié de la page la
+    // rendait « sombre » au milieu de sections claires.
+    const vh = window.innerHeight;
+    const footerOnScreen = footer.getBoundingClientRect().top < vh;
+    const color = footerColor && footerOnScreen ? footerColor : topColor && y < vh ? topColor : "";
     if (root.style.backgroundColor !== color) root.style.backgroundColor = color;
 
     setPinned(maxScroll > 0 && y >= maxScroll - 1);
