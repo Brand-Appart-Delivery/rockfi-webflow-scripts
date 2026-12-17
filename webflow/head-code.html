@@ -383,19 +383,35 @@
 </script>
 
 <!-- CSS + JS global (le footer code lit window.__rockfi pour main.js)
-     Production : main.css / main.js depuis jsDelivr.
+     Production : lit version.json sur GitHub (sans cache) puis charge main.css / main.js
+     depuis jsDelivr @<version> (tag créé par npm run deploy) : nouvelle adresse à chaque
+     deploy, jamais d'ancien fichier en cache, rien à republier dans Webflow.
+     Repli sur @main si version.json ne répond pas (1,5 s).
      Staging (.webflow.io, localhost) : depuis le serveur de dev (localhost:3000 ou tunnel),
      seulement si c'est le dev de CE projet (nom du package.json) : sinon code de production. -->
 <script>
   (function () {
     const PROJECT = 'rockfi'; // « name » du package.json
+    const REPO = 'Brand-Appart-Delivery/rockfi-webflow-scripts';
     const DEV_ORIGINS = ['http://localhost:3000', 'https://dev.michelaxel.fr'];
-    const PROD = { base: 'https://cdn.jsdelivr.net/gh/Brand-Appart-Delivery/rockfi-webflow-scripts@main', query: '?v=v0.0.31' };
+    const VERSION_URL = 'https://raw.githubusercontent.com/' + REPO + '/main/version.json';
+    const CDN = 'https://cdn.jsdelivr.net/gh/' + REPO + '@';
 
     const host = window.location.hostname;
     const isDevOrStaging = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.webflow.io');
 
+    function getProdVersion() {
+      const ctrl = new AbortController();
+      const timer = setTimeout(function () { ctrl.abort(); }, 1500);
+      return fetch(VERSION_URL + '?t=' + Date.now(), { cache: 'no-store', signal: ctrl.signal })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) { return d && d.version ? d.version : 'main'; })
+        .catch(function () { return 'main'; })
+        .finally(function () { clearTimeout(timer); });
+    }
+
     async function findDevOrigin() {
+      if (!isDevOrStaging) return null;
       for (const origin of DEV_ORIGINS) {
         try {
           // Le serveur de dev doit être celui de CE projet (le tunnel sert
@@ -409,9 +425,13 @@
       return null;
     }
 
-    window.__rockfi = isDevOrStaging
-      ? findDevOrigin().then(function (origin) { return origin ? { base: origin, query: '', dev: true } : PROD; })
-      : Promise.resolve(PROD);
+    // query reste vide : le footer code fait o.base + '/main.js' + o.query
+    window.__rockfi = (async function () {
+      const dev = await findDevOrigin();
+      if (dev) return { base: dev, query: '', dev: true };
+      const version = await getProdVersion();
+      return { base: CDN + version, query: '', version: version };
+    })();
 
     window.__rockfi.then(function (o) {
       const link = document.createElement('link');
