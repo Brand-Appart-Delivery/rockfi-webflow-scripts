@@ -792,6 +792,109 @@ $article-measure: 680px;
 // jamais dépasser le retrait gauche (petits écrans d'ordinateur)
 $article-bleed: min(2rem, #{$article-indent});
 
+// Hiérarchie des titres de l'article
+// Webflow donnait à tous les titres les mêmes marges (40 px au-dessus, 28 px
+// en dessous) et un H3 (16 px) plus petit que le H4 (19 px) : on ne voyait
+// pas où commençait une partie. Ici : une taille par niveau, beaucoup d'air
+// AVANT un titre (il ouvre une partie) et peu APRÈS (il colle à son texte).
+// Le texte courant reste en 15 px.
+.rich-text_blog {
+  > :is(h2, h3, h4) {
+    color: $color-black;
+    font-family: $font-sans;
+    text-wrap: balance;
+  }
+
+  > h2 {
+    margin-top: 4rem;
+    margin-bottom: 1rem;
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  // H3 en capitales (style global du site) : 18 px suffisent, au-delà il
+  // pèse autant qu'un H2
+  > h3 {
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.125rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  > h4 {
+    margin-top: 2rem;
+    margin-bottom: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
+  }
+
+  // Article qui saute le niveau H3 (H2 puis directement H4, ex. « 4 agents
+  // IA ») : ses H4 sont ses vraies sous-parties, on leur donne le style H3
+  &:not(:has(> h3)) > h4 {
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.25rem;
+    font-weight: 500;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  // Premier élément de l'article : pas de marge au-dessus
+  > :first-child {
+    margin-top: 0;
+  }
+
+  // Ce qui suit un titre (paragraphe, liste, vidéo, image…) s'y accroche :
+  // sans ça, la marge haute du paragraphe (24 px) l'emporterait sur la
+  // petite marge basse du titre (les marges verticales fusionnent).
+  > :is(h2, h3, h4) + :is(p, ul, ol, figure, .rt-video, .rt-video_figure, .blog-embed_wrapper, [data-rt-embed-type], .rf-wrap) {
+    margin-top: 0;
+  }
+
+  // Image, vidéo ou module sous un titre : un peu plus d'air que pour un texte
+  > :is(h2, h3, h4) + :is(figure, .rt-video, .rt-video_figure, .blog-embed_wrapper, [data-rt-embed-type], .rf-wrap) {
+    margin-top: 1rem;
+  }
+
+  // Titres qui se suivent (H2 puis H3 directement) : le second reste proche
+  > :is(h2, h3) + :is(h3, h4) {
+    margin-top: 1rem;
+  }
+
+  // Listes natives : même taille que les paragraphes (Webflow : 18 px)
+  > :is(ul, ol) {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  @media screen and (max-width: 767px) {
+    > h2 {
+      margin-top: 3rem;
+      font-size: 1.5rem;
+    }
+
+    > h3 {
+      margin-top: 2rem;
+      font-size: 1rem;
+    }
+
+    > h4 {
+      margin-top: 1.75rem;
+    }
+
+    &:not(:has(> h3)) > h4 {
+      margin-top: 2rem;
+      font-size: 1.125rem;
+    }
+  }
+}
+
 // Bouton Webflow (composant Button) posé directement dans le texte de
 // l'article : il est en display flex, donc pleine largeur par défaut.
 // Il prend la largeur de son contenu, comme les boutons [button].

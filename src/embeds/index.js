@@ -23,6 +23,10 @@ export function initEmbeds(root = document) {
   if (!contentEl) return;
 
   let html = contentEl.innerHTML;
+  // Paragraphes vides (Webflow y met un caractère invisible « ‍ ») : servaient
+  // de cale et faisaient des trous irréguliers dans le texte. Les espacements
+  // sont gérés en CSS (blog.scss, « Hiérarchie des titres »).
+  html = html.replace(/<p\b[^>]*>(?:\s|&nbsp;|\u200d|\u200b|&zwj;|<br\s*\/?>)*<\/p>/gi, "");
   html = transformTable(html);
   html = transformList(html);
   html = transformCalc(html);
