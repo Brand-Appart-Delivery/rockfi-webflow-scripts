@@ -15,7 +15,7 @@
 //    5.6 Boutons Custom (.rt-button)
 //    5.7 Citations (.rt-quote, .rt-quote-large)
 //    5.8 Carrousel / Slider (.rt-slider)
-//    5.9 Player Vidéo Plyr (.rt-video)
+//    5.9 Vidéos d'article (.rt-video, player du site)
 // 5b. TABLEAUX DES PAGES JURIDIQUES (.rich-text_juridique .rt-table)
 // 6. MODULES COMPLÉMENTAIRES (TOC, Toast, FAQ)
 //
@@ -570,128 +570,56 @@ $breakpoint-tablet: 991px;
     }
   }
 
-  // 5.9 PLAYER VIDÉO PLYR & OVERLAY CUSTOM
+  // 5.9 VIDÉOS D'ARTICLE (player du site, voir src/embeds/video-enhance.js)
   // -------------------------------------------------------------------------
+  // Bloc [data-video-player] créé à partir des vidéos YouTube / Vimeo du rich
+  // text et du shortcode [video]. Le lecteur, le bouton et le voile viennent
+  // de src/video-section.js + video.scss (mêmes classes que le hero /intelligence).
   .rt-video {
     position: relative;
+    display: block;
     aspect-ratio: 16 / 9;
     margin: 2rem 0;
     border-radius: 6px;
     overflow: hidden;
+    background: #1a1a1a;
+    isolation: isolate;
 
-    --plyr-color-main: #{$color-black};
-    --plyr-video-control-color: #{$color-white};
-    --plyr-video-control-background-hover: rgba(255, 255, 255, 0.1);
-
-    // Barre de volume uniquement : jaune de la marque
-    .plyr__volume {
-      --plyr-range-fill-background: #f0ff4d;
-    }
-
-    &-player {
-      &,
-      video,
-      iframe,
-      .plyr,
-      .plyr__video-wrapper {
-        width: 100%;
-        height: 100%;
-        display: block;
-      }
-
-      video {
-        object-fit: cover;
-      }
-
-      .plyr__poster {
-        background-size: cover;
-        background-position: center;
-      }
-    }
-
-    &:not(.is-playing) .plyr__controls {
-      display: none;
-    }
-
-    &.is-playing .rt-video-overlay {
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    &-overlay {
+    .rt-video_media {
       position: absolute;
       inset: 0;
+    }
+
+    .rt-video_poster {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 0;
+    }
+
+    .event_img-veil {
       transition: opacity 0.3s ease;
-      pointer-events: none;
-
-      .rt-video-play-glass,
-      .rt-video-cta {
-        pointer-events: auto;
-      }
     }
 
-    &-gradient {
-      position: absolute;
-      inset: 0;
-      background: var(
-        --Gradient-overlay,
-        linear-gradient(180deg, rgba(42, 35, 29, 0) 19.44%, #2a231d 82.42%)
-      );
-      mix-blend-mode: hard-light;
-    }
-
-    &-cta {
-      position: absolute;
-      left: 16px;
-      bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-
-      &-meta {
-        display: flex;
-        flex-direction: row;
-        align-items: center;
-        gap: 0.5rem;
-      }
-
-      &-text {
-        color: $color-white;
-      }
-
-      &-duration {
-        color: var(--white-50, rgba(255, 255, 255, 0.5));
-        text-align: center;
-        font-family: $font-meta;
-        font-size: 15px;
-        font-weight: 500;
-        line-height: 1.4;
+    // Lecture en cours : le lecteur remplace bouton et voile
+    // (pas avant : au survol, le lecteur est seulement préparé, invisible)
+    &.is-playing {
+      .video_controller,
+      .event_img-veil {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
       }
     }
+  }
 
-    &-play-glass {
-      color: $color-black;
-      cursor: pointer;
-      flex-shrink: 0;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 3rem;
-      height: 3rem;
-      border: 1px solid rgba(26, 26, 26, 0.12);
-      border-radius: 100%;
-      padding: 0;
-      box-shadow: none;
-      backdrop-filter: blur(3rem);
-      background: transparent;
-      transition:
-        background-color 0.2s ease,
-        transform 0.2s ease;
+  .rt-video_figure {
+    margin: 2rem 0;
 
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.2);
-        transform: scale(1.06);
-      }
+    .rt-video {
+      margin: 0;
     }
   }
 }
@@ -983,19 +911,21 @@ $article-bleed: min(2rem, #{$article-indent});
       margin-right: 0;
     }
 
-    // Images : comme le CTA et les calculs, alignées sur le texte et un peu
-    // plus larges des deux côtés (Webflow les limitait à 60 %, centrées)
-    figure.w-richtext-figure-type-image {
+    // Images et vidéos : comme le CTA et les calculs, alignées sur le texte et
+    // un peu plus larges des deux côtés (Webflow les limitait à 60 %, centrées)
+    figure.w-richtext-figure-type-image,
+    > .rt-video,
+    > .rt-video_figure {
       display: block;
       box-sizing: border-box;
       width: auto;
       max-width: calc(#{$article-measure} + 2 * #{$article-bleed});
       margin-left: calc(#{$article-indent} - #{$article-bleed});
       margin-right: 0;
+    }
 
-      > div {
-        display: block;
-      }
+    figure.w-richtext-figure-type-image > div {
+      display: block;
     }
   }
 }

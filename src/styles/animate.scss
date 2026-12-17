@@ -1,3 +1,7 @@
+// ⚠️ Règles de masquage dupliquées dans webflow/head-code.html (<style> du head) :
+// main.css arrive après le 1er affichage, le head évite le flash. Toute
+// nouvelle règle qui masque un élément avant son animation va AUSSI là-bas.
+//
 // Masqué jusqu'à l'animation. Exception : les compteurs, visibles dès que
 // le script les a préparés au chargement (ils affichent « 0 » par-dessus le
 // vrai chiffre, voir .is-counting) : pas d'apparition brusque au scroll.

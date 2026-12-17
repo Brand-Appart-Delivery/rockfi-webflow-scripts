@@ -1,19 +1,50 @@
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
 
 <style>
-  [data-inview]:not(.--visible):not([data-inview='image-reveal']),
-  [data-text-reveal]:not(.--visible) {
+  /* Anti-flash des animations : main.css est injecté en JS, donc il arrive
+     APRÈS le premier affichage. Tout ce que main.css masque avant une animation
+     doit l'être ici aussi, sinon : visible → masqué (main.css) → animé (main.js).
+     À garder synchronisé avec src/styles/animate.scss. */
+  [data-inview]:not(.--visible):not(.is-counting),
+  [data-text-reveal]:not(.--visible),
+  [data-grid-reveal] > :is(.w-dyn-item, [data-anim-item]):not(.--visible):not(:has([data-anim-target])),
+  [data-grid-reveal] [data-anim-target]:not(.--visible) {
     opacity: 0;
   }
 
+  /* Texte révélé au scroll (data-text-progress) : affiché à l'opacité de départ
+     (0.2) avant que main.js ne découpe les mots, au lieu de passer de 1 à 0.2 */
+  [data-text-progress]:not([data-text-progress-ready]) {
+    opacity: 0.2;
+  }
+
+  /* Filet de sécurité si main.js ne charge pas : tout réapparaît au bout de 3 s.
+     Seulement tant que main.js n'a pas pris l'élément en charge (data-anim-bound,
+     data-text-progress-ready) : sinon le filet forçait opacity: 1 sur les éléments
+     hors écran (une animation CSS l'emporte sur le style posé par GSAP), qui
+     s'affichaient puis clignotaient avant de s'animer au scroll. */
   @keyframes reveal-fallback {
     to {
       opacity: 1;
     }
   }
-  [data-inview]:not(.--visible),
-  [data-text-reveal]:not(.--visible) {
+  [data-inview]:not([data-anim-bound]),
+  [data-text-reveal]:not([data-anim-bound]),
+  [data-grid-reveal]:not([data-anim-bound]) > :is(.w-dyn-item, [data-anim-item]):not(:has([data-anim-target])),
+  [data-grid-reveal]:not([data-anim-bound]) [data-anim-target],
+  [data-text-progress]:not([data-text-progress-ready]) {
     animation: reveal-fallback 0s 3s forwards;
+  }
+
+  /* Animations réduites (réglage système) : main.js n'anime rien, tout est visible */
+  @media (prefers-reduced-motion: reduce) {
+    [data-inview],
+    [data-text-reveal],
+    [data-grid-reveal] > *,
+    [data-grid-reveal] [data-anim-target],
+    [data-text-progress] {
+      opacity: 1 !important;
+    }
   }
 
   /* Durée vidéo : masquée tant que le script n'a pas posé la vraie durée
@@ -307,6 +338,33 @@
       });
       if (touched) history.replaceState(history.state, '', url.toString());
     } catch (e) {}
+  })();
+</script>
+
+<!-- Langue des formulaires Fillout (doit rester AVANT les formulaires) -->
+<script>
+  (function () {
+    // Pages /en : pose data-lang="en" sur chaque bloc Fillout avant le démarrage de leur script,
+    // qui le transmet au formulaire (?lang=en). Sans effet tant que la traduction anglaise
+    // n'est pas activée et publiée dans Fillout : le formulaire reste alors en français.
+    if (!/^\/en(\/|$)/.test(location.pathname)) return;
+    function setLang() {
+      document.querySelectorAll('[data-fillout-id]:not([data-lang]), .fillout-conseiller:not([data-lang])').forEach(function (el) {
+        el.setAttribute('data-lang', 'en');
+      });
+      // Boutons qui ouvrent un formulaire dans un onglet (articles de blog Philanthropie)
+      document.querySelectorAll('a[href^="https://form.rockfi.fr/t/"]:not([href*="lang="])').forEach(function (a) {
+        var url = new URL(a.href);
+        url.searchParams.set('lang', 'en');
+        a.href = url.toString();
+      });
+    }
+    var observer = new MutationObserver(setLang);
+    observer.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', function () {
+      setLang();
+      observer.disconnect();
+    });
   })();
 </script>
 
