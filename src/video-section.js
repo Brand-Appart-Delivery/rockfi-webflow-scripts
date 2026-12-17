@@ -1055,6 +1055,9 @@ function setupPlayback({
 
     pl.once("ready", () => {
       w.ready = true;
+      // YouTube : durée connue dès que le lecteur est prêt (avant lecture). Avec
+      // data-video-prewarm="visible", elle s'affiche avant même le survol.
+      if (pl.duration > 0) setTimer(timerEl, formatDuration(pl.duration));
     });
     pl.on("loadedmetadata", () => setTimer(timerEl, formatDuration(pl.duration)));
     // Fin de lecture : retour à l'aperçu / au poster (évite l'écran "autres vidéos" de Vimeo)

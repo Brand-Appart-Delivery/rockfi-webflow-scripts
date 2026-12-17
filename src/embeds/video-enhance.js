@@ -1,7 +1,9 @@
 // src/embeds/video-enhance.js
 // Vidéos des articles : passent toutes par le player du site (src/video-section.js),
-// le même que le hero de /intelligence (affiche, voile, bouton rond « Voir la vidéo »
-// qui suit la souris, un seul lecteur actif à la fois, préchauffage au survol).
+// avec l'habillage du hero de /intelligence (affiche, voile, bouton rond « Voir la vidéo »
+// + durée, fixe en bas à gauche), un seul lecteur actif à la fois. Le lecteur est préparé
+// quand la vidéo approche de l'écran (data-video-prewarm="visible") : lecture instantanée
+// et durée YouTube affichée avant le clic. Un clic n'importe où sur la vidéo la lance.
 //
 // Deux sources, transformées en texte (phase 1 de embeds/index.js) :
 //   1. Vidéo ajoutée avec le bouton « Vidéo » du rich text Webflow
@@ -10,8 +12,8 @@
 //   2. Shortcode [video src="…" poster="…" title="…" duration="2:30" captions="….vtt"]
 //
 // Le markup produit porte data-video-player : initVideoSection() (appelé après
-// initEmbeds dans index.js) crée le lecteur. initVideoListeners() ne gère que
-// les affiches (miniature YouTube en haute définition, vignette Vimeo).
+// initEmbeds dans index.js) crée le lecteur. initVideoListeners() gère les affiches
+// (miniature YouTube en haute définition, vignette Vimeo) et le clic sur toute la vidéo.
 
 import { t } from "../utils/i18n.js";
 import { parseAttrs } from "../utils/parse-attrs.js";
@@ -81,7 +83,7 @@ function buildSitePlayer({ src, poster = "", title = "", duration = "", captions
 
   // .rt-video = bloc du player (video-section.js prend le parent de [data-video-player]
   // comme zone : bouton, durée, suivi de la souris, classe is-playing)
-  return `<div class="rt-video"><div class="rt-video_media" data-video-player="${escapeAttr(playerSrc(src, info))}" data-video-follow data-video-tone="dark"${opt}>${posterImg}<div class="event_img-veil"></div><div data-video-play class="video_controller is-personas"><div class="video_controller-play is-glass"><div class="icon-48">${buildGlassIconSVG()}</div></div><div class="flex-h gap-0-25"><div class="video_controller-meta">${t("video.watch")}</div><div data-video-timer class="video_controller-time text-color-color-white-50"></div></div></div></div></div>`;
+  return `<div class="rt-video"><div class="rt-video_media" data-video-player="${escapeAttr(playerSrc(src, info))}" data-video-prewarm="visible" data-video-magnet="0"${opt}>${posterImg}<div class="event_img-veil"></div><div data-video-play class="video_controller is-personas"><div class="video_controller-play is-glass"><div class="icon-48">${buildGlassIconSVG()}</div></div><div class="flex-h gap-0-25"><div class="video_controller-meta">${t("video.watch")}</div><div data-video-timer class="video_controller-time text-color-color-white-50"></div></div></div></div></div>`;
 }
 
 export function transformVideo(html) {
@@ -116,6 +118,15 @@ export function transformVideo(html) {
 // (YouTube renvoie alors une image grise de 120 px) → repli sur hqdefault.
 // Vimeo : vignette via oEmbed.
 export function initVideoListeners(root = document) {
+  // Clic n'importe où sur l'affiche = clic sur le bouton « Voir la vidéo »
+  root.querySelectorAll(".rt-video_media").forEach((media) => {
+    media.addEventListener("click", (e) => {
+      if (e.target.closest(".video_controller, .video_player-holder")) return;
+      const btn = media.querySelector("[data-video-play]");
+      if (btn) btn.click();
+    });
+  });
+
   root.querySelectorAll("img[data-rt-poster-youtube]").forEach((img) => {
     const id = img.getAttribute("data-rt-poster-youtube");
     img.removeAttribute("data-rt-poster-youtube");
